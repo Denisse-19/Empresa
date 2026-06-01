@@ -1,0 +1,91 @@
+html{
+    font-family: Calibri;
+}
+.footer {
+    position: fixed;
+}
+.logo{
+    position: fixed;    
+}
+h2{    
+    text-align: center
+}
+body {
+  margin: 0;
+  height: 100vh;          /* altura completa de la pantalla */
+  display: flex;
+  justify-content: center; /* centra horizontal */
+  align-items: center;     /* centra vertical */
+}
+
+
+/*Para los divs*/
+.container{
+    display: flex;
+    justify-content: center; /* centra los divs horizontalmente */
+    gap: 1px;              /* espacio entre ellos */        
+}
+.subcontainer{
+    width: 400px;
+    height: 77px;
+    background-color: #FFFFFF;
+    display: flex;
+    align-items: center;
+    justify-content: center;    
+    gap: 44px;
+    color: #2E2E2E;
+    padding: 20px;
+} 
+
+.opcionesShow{
+    display: block; 
+    width: 400px;
+    height: 77px;
+    /* background-color: lightblue; */
+    display: flex;
+    align-items: center;
+    justify-content: center;    
+    gap: 44px;
+    color: #2E2E2E;
+    padding: 20px;   
+} 
+
+.opcionesHide{
+    width: 0px;
+    height: 0px;
+    /* background-color: lightblue; */
+    display: flex;
+    align-items: center;
+    justify-content: center;    
+    gap: 0px;
+    color: #2E2E2E;
+    padding: 0px;    
+    display: none; 
+}
+
+/*Para los divs*/
+button {
+    width: 333px;
+    height: 77px;
+    background-color: #0084D4;
+    color:#fff;
+    border: none;
+    padding: 10px 20px;
+    cursor:pointer;
+    border-radius: 5px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.26);    
+    font-size: large;    
+}
+
+.button2{
+    width: 222px;
+    height: 55px;
+    background-color: black;
+    color:#fff;
+    border: none;
+    padding: 5px 10px;
+    cursor:pointer;
+    border-radius: 25px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.26);    
+    font-size: large; 
+}

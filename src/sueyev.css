@@ -1,0 +1,259 @@
+*{
+  margin: 0;  
+  box-sizing: border-box;
+}
+
+.fondo {
+  background-image: url('./assets/logocliente3.png');
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: cover; 
+}
+
+.menu{
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 95%;
+  margin: 0 auto;
+  font-family: 'Orbitron', sans-serif;
+} 
+ol{  
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  margin: 0 auto;
+  padding: .5em 0;
+  list-style: none;
+}
+ 
+.menu-item
+{  
+  background: #444;
+  padding: 1em .5em;
+  position: relative;
+  border-bottom: 5px solid #999;
+  margin: 0 .1em;
+  transition: border-bottom .23s ease-in-out, background .23s linear;
+  cursor: pointer;
+  min-width: 8em;
+  text-align: center;
+  &[aria-haspopup="true"]{
+    border-bottom-color: #0084D4;
+  } 
+  &:hover, &:focus-within{
+    border-bottom-color: #91d36b;
+    background: #333;
+    .sub-menu, .sub-menu:hover{
+      visibility: visible;
+      opacity: 1;
+      display: flex;
+    }
+          
+  }   
+}      
+.sub-menu{
+  flex-direction: column;
+  align-items: flex-start;
+  position: absolute;
+  left: 0;
+  margin-top: 1em;
+  visibility: hidden;
+  display: none;
+  opacity: 0;
+  .menu-item{
+    margin: .1em 0;
+    padding: 1em;
+    width: 10em;
+    text-align: center;
+    z-index: 2;
+   }
+}
+ 
+a{
+  color: #fff;
+  text-decoration: none;
+  text-transform: uppercase;
+  &:focus{
+    outline: none;
+    }  
+}
+    
+@media (max-width: 690px){
+  .menu{
+    width: 95%;
+    font-size: 16px;
+  }  
+  .menu-item{ 
+    margin: .1em;
+    &:nth-child(1)
+    {  order: 0;}
+    &:nth-child(2)
+    {  order: 1;}
+    &:nth-child(3)
+    {  order: 3;}
+    &:nth-child(4)
+    {  order: 4;}
+    &:nth-child(5)
+    { order: 2;}
+    }
+}
+
+@media (max-width: 480px){
+  .menu{
+    font-size: 12px;
+    }
+}
+
+select {
+  width: 220px;
+}
+
+/*Para los divs*/
+.container{
+    display: flex;
+    justify-content: center; 
+    gap: 1px; 
+    font-family: 'Orbitron', sans-serif;       
+    font-size: medium;          
+}
+.subcontainer{
+    width: 400px;
+    height: 77px;
+    background-color: #FFFFFF;
+    display: flex;
+    align-items: center;
+    justify-content: center;    
+    gap: 27px;
+    color: #2E2E2E;
+    padding: 40px;
+    font-family: inherit;
+} 
+.subcontainerPV{
+    width: 600px;
+    height: 77px;
+    background-color: #FFFFFF;
+    display: flex;
+    align-items: center;
+    justify-content: left;    
+    gap: 27px;
+    color: #2E2E2E;
+    padding: 40px;
+    font-family: inherit;
+} 
+/*Para los divs*/
+button {
+    width: 333px;
+    height: 46px;
+    background-color: #0084D4;
+    color:#fff;
+    border: none;
+    padding: 10px 20px;
+    /* padding: 1em; */
+    cursor:pointer;
+    border-radius: 5px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.26);    
+    font-size: large;    
+}
+/*Para los grids*/
+table {
+    margin: auto;
+	  border-collapse: collapse;
+    font-family: Calibri;
+    padding: 15px;   
+}
+
+table td {
+	padding: 15px;
+}
+
+table thead td {
+	background-color: #006EB3;
+	color: #ffffff;
+	font-weight: bold;
+	font-size: 20px;
+	border: 3px solid #54585d;  
+}
+
+table tbody td {
+	border: 3px solid #dddfe1;
+    font-family: Calibri;
+    font-size: 20px;
+}
+
+td.numero {
+  text-align: right;
+}
+
+.headerRow{
+  position: sticky;
+  top: 100px;  
+  background-color:black;  
+  color: white;
+  z-index: 2;
+}
+
+.totalRow {
+  font-weight: bold;
+  background-color: #f2f2f2;
+}
+
+.totalGRow {
+  font-weight: bold;
+  background-color: lightslategray;
+  color: white;
+}
+
+.tablewrapper{
+  max-height: 400px;      /* Ajusta a tu necesidad */
+  overflow-y: auto;   
+}
+
+.tablewrapper2{
+  max-height: 400px;      /* Ajusta a tu necesidad */
+  width: auto;
+  overflow-y: auto;   
+}
+/*Para los grids*/
+
+/*Para los grids en smartphones*/
+@media (max-width: 768px) {
+  table {
+    font-size: 12px;
+  }
+
+  th, td {
+    padding: 6px;
+  }
+}
+@media (max-width: 768px) {
+  /* table thead {
+    display: none;
+  } */
+
+  table, tbody, tr, td {
+    display: block;
+    width: 100%;
+  }
+
+  tr {
+    margin-bottom: 10px;
+    border: 1px solid #ccc;
+  }
+
+  td {
+    text-align: right;
+    position: relative;
+    padding-left: 50%;
+  }
+
+  td::before {
+    content: attr(data-label);
+    position: absolute;
+    left: 10px;
+    text-align: left;
+    font-weight: bold;
+  }
+}
