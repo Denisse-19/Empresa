@@ -1,271 +1,737 @@
 <template>
-  <div class="dashboard-container">
-    <h2>📊 Comparativa de Ventas Anuales</h2>
-    <p class="subtitle">Selecciona un año para compararlo con su año anterior</p>
+  <div class="dashboard-wrapper">
 
-    <!-- Filtro de Año -->
-    <div class="filter-container">
-      <label for="anio-select"><strong>Año a evaluar:</strong></label>
-      <select id="anio-select" v-model="anioSeleccionado" class="custom-select">
-        <option v-for="anio in listaAnios" :key="anio" :value="anio">
-          {{ anio }} (vs {{ anio - 1 }})
-        </option>
-      </select>
+    <div class="control-panel">
+      <div class="controls-container">
+
+        <div class="control-group">
+          <label class="main-label">Año de Consulta:</label>
+          <select v-model="anioSeleccionado" class="custom-select">
+            <option value="" disabled>Elige Año</option>
+            <option
+              v-for="anio in listaAnios"
+              :key="anio"
+              :value="anio"
+            >
+             {{ anio }}
+            </option>
+          </select>
+        </div>
+
+        <div class="control-group" v-if="anioSeleccionado">
+          <label class="main-label">Seleccionar Cliente:</label>
+          <select v-model="filtroCliente" class="custom-select">
+            <option value="">Todos los clientes</option>
+            <option
+              v-for="cliente in listaClientesDisponibles"
+              :key="cliente"
+              :value="cliente"
+            >
+              {{ cliente }}
+            </option>
+          </select>
+        </div>
+
+        <div class="control-group date-group" v-if="anioSeleccionado">
+          <label class="main-label">Periodo Comparativo:</label>
+          <div class="date-badge">
+             {{ anioSeleccionado }} vs {{ anioSeleccionado - 1 }}
+          </div>
+        </div>
+
+      </div>
+
+      <div v-if="loading" class="loader-mini">
+        Actualizando...
+      </div>
     </div>
 
-    <!-- Indicador de Carga -->
-    <div v-if="cargando" class="loading">
-      ⏳ Cargando datos de la query...
-    </div>
+    <div class="content-vertical-flow">
 
-    <!-- Contenido Principal (Solo se muestra si no está cargando) -->
-    <div v-else>
-      <!-- Tarjetas de Resumen -->
-      <div class="summary-cards">
-        <div class="card">
-          <h3>Total Año {{ anioSeleccionado - 1 }}</h3>
-          <p class="amount">$ {{ totalAnterior.toLocaleString() }}</p>
-        </div>
-        <div class="card">
-          <h3>Total Año {{ anioSeleccionado }}</h3>
-          <p class="amount">$ {{ totalActual.toLocaleString() }}</p>
-        </div>
-        <div class="card" :class="rendimientoGeneral >= 0 ? 'positive' : 'negative'">
-          <h3>Crecimiento Total</h3>
-          <p class="percentage">
-            {{ rendimientoGeneral >= 0 ? '▲' : '▼' }} {{ rendimientoGeneral }}%
-          </p>
+      <div v-if="!anioSeleccionado" class="card empty-state-card">
+        <div class="empty-state-content">
+          <div class="icon-wrapper">📊</div>
+          <p class="font-bold">Selecciona un año para desplegar la información</p>
         </div>
       </div>
 
-      <!-- Tabla de Datos -->
-      <div class="table-container">
-        <table>
-          <thead>
-            <tr>
-              <th>Mes</th>
-              <th>Ventas {{ anioSeleccionado - 1 }}</th>
-              <th>Ventas {{ anioSeleccionado }}</th>
-              <th>Diferencia</th>
-              <th>Rendimiento</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="mes in datosComparativos" :key="mes.nombre">
-              <td><strong>{{ mes.nombre }}</strong></td>
-              <td>$ {{ mes.anterior.toLocaleString() }}</td>
-              <td>$ {{ mes.actual.toLocaleString() }}</td>
-              <td :class="mes.diferencia >= 0 ? 'text-success' : 'text-danger'">
-                $ {{ mes.diferencia.toLocaleString() }}
-              </td>
-              <td>
-                <span class="badge" :class="mes.porcentaje >= 0 ? 'badge-success' : 'badge-danger'">
-                  {{ mes.porcentaje }}%
-                </span>
-              </td>
-            </tr>
-          </tbody>
-        </table>
+      <div v-else-if="loading" class="empty-state">
+        <div class="empty-state-content">
+          <div class="spinner-large"></div>
+          <p class="font-bold" style="margin-top: 12px;">Procesando matrices de clientes...</p>
+        </div>
       </div>
+
+      <template v-else-if="anioSeleccionado && !loading">
+
+        <div class="card chart-card">
+          <div class="chart-container-inner" style="max-width: 1000px; width: 100%;">
+            <div class="card-header text-center">
+              <h3 class="font-bold">Comparativa Mensual</h3>
+              <p> {{ anioSeleccionado }} vs {{ anioSeleccionado - 1 }}</p>
+            </div>
+            <div class="chart-wrapper">
+              <LineChart
+                v-if="datosQuery.length > 0"
+                :data="chartData"
+                :options="chartOptions"
+              />
+            </div>
+          </div>
+        </div>
+
+        <div class="card table-card">
+          <div class="card-header">
+            <h3 class="font-bold">Comparativo Mensual</h3>
+          </div>
+
+          <div class="table-responsive-container table-mensual-scroll">
+            <div class="div-table">
+              
+              <div class="div-table-header">
+                <div class="div-table-th font-bold cell-cliente-new">Mes</div>
+                <div class="div-table-th font-bold cell-monto-new"> ({{ anioSeleccionado }})</div>
+                <div class="div-table-th font-bold cell-monto-new"> ({{ anioSeleccionado - 1 }})</div>
+                <div class="div-table-th font-bold cell-monto-new text-indigo">Diferencia</div>
+              </div>
+
+              <div class="div-table-body">
+                <div v-if="Object.keys(matrizClientes).length === 0" class="div-table-tr table-empty-row">
+                  No se encontraron movimientos registrados para los periodos seleccionados.
+                </div>
+                
+                <div
+                  v-for="(mesNombre, index) in mesesCortos"
+                  :key="'mes-' + index"
+                  class="div-table-tr interactable-row"
+                  :class="{ 'is-selected-row': filaMesSeleccionada === index }"
+                  @click="seleccionarFilaMes(index)"
+                >
+                  <div class="div-table-td cell-cliente-new font-bold">
+                    <span class="cell-value">{{ mesNombre }}</span>
+                  </div>
+
+                  <div class="div-table-td cell-monto-new" :data-label="anioSeleccionado">
+                    <span class="cell-value font-numeric">
+                      {{ formatNumber(totalesGlobales.mesesActual[index + 1]) }}
+                    </span>
+                  </div>
+
+                  <div class="div-table-td cell-monto-new" :data-label="anioSeleccionado - 1">
+                    <span class="cell-value font-numeric">
+                      {{ formatNumber(totalesGlobales.mesesAnterior[index + 1]) }}
+                    </span>
+                  </div>
+
+                  <div 
+                    class="div-table-td cell-monto-new font-bold cell-diff-color" 
+                    :class="obtenerClaseDiferencia(totalesGlobales.mesesActual[index + 1] - totalesGlobales.mesesAnterior[index + 1])"
+                    data-label="Diferencia"
+                  >
+                    <span class="cell-value font-numeric">
+                      {{ (totalesGlobales.mesesActual[index + 1] - totalesGlobales.mesesAnterior[index + 1]) >= 0 ? '+' : '' }}
+                      {{ formatNumber(totalesGlobales.mesesActual[index + 1] - totalesGlobales.mesesAnterior[index + 1]) }}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="div-table-footer">
+                <div class="div-table-tr row-total-master">
+                  <div class="div-table-td cell-cliente-new" data-label="Resumen">
+                    <span class="cell-value label-total-responsive">TOTAL</span>
+                  </div>
+                  <div class="div-table-td cell-monto-new" :data-label="anioSeleccionado">
+                    <span class="cell-value font-numeric">{{ formatNumber(totalesGlobales.actual) }}</span>
+                  </div>
+                  <div class="div-table-td cell-monto-new" :data-label="anioSeleccionado - 1">
+                    <span class="cell-value font-numeric">{{ formatNumber(totalesGlobales.anterior) }}</span>
+                  </div>
+                  <div class="div-table-td cell-monto-new text-highlight-master" data-label="Diferencia">
+                    <span class="cell-value font-numeric">
+                      {{ (totalesGlobales.actual - totalesGlobales.anterior) >= 0 ? '+' : '' }}
+                      {{ formatNumber(totalesGlobales.actual - totalesGlobales.anterior) }}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </div>
+
+        <div class="card table-card">
+          <div class="card-header">
+            <h3 class="font-bold">Comparativo Anual por Cliente</h3>
+          </div>
+
+          <div class="table-responsive-container">
+            <div class="div-table">
+              
+              <div class="div-table-header">
+                <div class="div-table-th font-bold cell-cliente-new">Cliente</div>
+                <div class="div-table-th font-bold cell-monto-new"> ({{ anioSeleccionado }})</div>
+                <div class="div-table-th font-bold cell-monto-new"> ({{ anioSeleccionado - 1 }})</div>
+                <div class="div-table-th font-bold cell-monto-new text-indigo">Diferencia</div>
+              </div>
+
+              <div class="div-table-body">
+                <div v-if="Object.keys(matrizClientes).length === 0" class="div-table-tr table-empty-row">
+                  No se encontraron movimientos registrados para los periodos o filtros seleccionados.
+                </div>
+                
+                <div
+                  v-for="(aniosInfo, nombreCliente) in matrizClientes"
+                  :key="'comp-' + nombreCliente"
+                  class="div-table-tr interactable-row"
+                  :class="{ 'is-selected-row': filaClienteSeleccionada === nombreCliente }"
+                  @click="seleccionarFilaCliente(nombreCliente)"
+                >
+                  <div class="div-table-td cell-cliente-new font-bold">
+                    <span class="cell-value">{{ nombreCliente }}</span>
+                  </div>
+
+                  <div class="div-table-td cell-monto-new" :data-label="anioSeleccionado">
+                    <span class="cell-value font-numeric">{{ formatNumber(calcularTotalFila(aniosInfo.actual)) }}</span>
+                  </div>
+
+                  <div class="div-table-td cell-monto-new" :data-label="anioSeleccionado - 1">
+                    <span class="cell-value font-numeric">{{ formatNumber(calcularTotalFila(aniosInfo.anterior)) }}</span>
+                  </div>
+
+                  <div 
+                    class="div-table-td cell-monto-new font-bold cell-diff-color" 
+                    :class="obtenerClaseDiferencia(calcularTotalFila(aniosInfo.actual) - calcularTotalFila(aniosInfo.anterior))"
+                    data-label="Diferencia"
+                  >
+                    <span class="cell-value font-numeric">
+                      {{ (calcularTotalFila(aniosInfo.actual) - calcularTotalFila(aniosInfo.anterior)) >= 0 ? '+' : '' }}
+                      {{ formatNumber(calcularTotalFila(aniosInfo.actual) - calcularTotalFila(aniosInfo.anterior)) }}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="div-table-footer">
+                <div class="div-table-tr row-total-master">
+                  <div class="div-table-td cell-cliente-new" data-label="Resumen">
+                    <span class="cell-value">TOTAL</span>
+                  </div>
+                  <div class="div-table-td cell-monto-new" :data-label="anioSeleccionado">
+                    <span class="cell-value font-numeric">{{ formatNumber(totalesGlobales.actual) }}</span>
+                  </div>
+                  <div class="div-table-td cell-monto-new" :data-label="anioSeleccionado - 1">
+                    <span class="cell-value font-numeric">{{ formatNumber(totalesGlobales.anterior) }}</span>
+                  </div>
+                  <div class="div-table-td cell-monto-new text-highlight-master" data-label="Diferencia">
+                    <span class="cell-value font-numeric">
+                      {{ (totalesGlobales.actual - totalesGlobales.anterior) >= 0 ? '+' : '' }}
+                      {{ formatNumber(totalesGlobales.actual - totalesGlobales.anterior) }}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </div>
+
+      </template>
+
     </div>
   </div>
 </template>
 
-<script setup>
-import { ref, onMounted, computed, watch } from 'vue';
+<script>
+import { Line as LineChart } from 'vue-chartjs'
+import {
+  Chart as ChartJS,
+  Title,
+  Tooltip,
+  Legend,
+  LineElement,
+  PointElement,
+  LinearScale,
+  CategoryScale,
+  Filler
+} from 'chart.js'
 
-// --- ESTADO Y FILTROS ---
-const anioSeleccionado = ref(new Date().getFullYear()); // Año actual por defecto
-const cargando = ref(false);
-const ventasApi = ref([]);
+ChartJS.register(
+  Title,
+  Tooltip,
+  Legend,
+  LineElement,
+  PointElement,
+  LinearScale,
+  CategoryScale,
+  Filler
+)
 
-// Genera dinámicamente los años desde 2012 hasta el año actual
-const listaAnios = computed(() => {
-  const anioInicio = 2012;
-  const anioFin = new Date().getFullYear();
-  const anios = [];
-  for (let i = anioFin; i >= anioInicio; i--) {
-    anios.push(i);
-  }
-  return anios;
-});
-
-// --- FUNCIÓN PARA TRAER LOS DATOS ---
-const consultarDatosVentas = async (anio) => {
-  cargando.value = true;
-  try {
-    // Aquí harías tu petición HTTP real enviando el año seleccionado
-    // Ejemplo: const respuesta = await axios.get(`/api/ventas/comparativa?anio=${anio}`);
-    // ventasApi.value = respuesta.data;
-
-    console.log(`Ejecutando query para el año: ${anio} y su anterior: ${anio - 1}`);
-    
-    // Simulación de datos recibidos de la query
-    setTimeout(() => {
-      ventasApi.value = [
-        { mes: 'Enero', venta_anterior: 12000, venta_actual: 14500 },
-        { mes: 'Febrero', venta_anterior: 15000, venta_actual: 13000 },
-        { mes: 'Marzo', venta_anterior: 18000, venta_actual: 21000 },
-        { mes: 'Abril', venta_anterior: 16000, venta_actual: 19500 },
-        // ... puedes completar los demás meses
-      ];
-      cargando.value = false;
-    }, 500); // Simula medio segundo de espera del servidor
-
-  } catch (error) {
-    console.error("Error al traer los datos de la query", error);
-    cargando.value = false;
-  }
-};
-
-// --- WATCHERS (Escuchadores) ---
-// Cada vez que el usuario cambie el año en el select, se dispara de nuevo la query
-watch(anioSeleccionado, (nuevoAnio) => {
-  consultarDatosVentas(nuevoAnio);
-});
-
-// Carga inicial al montar el componente
-onMounted(() => {
-  consultarDatosVentas(anioSeleccionado.value);
-});
-
-// --- PROPIEDADES COMPUTADAS (Cálculos automáticos) ---
-const datosComparativos = computed(() => {
-  return ventasApi.value.map(item => {
-    const dif = item.venta_actual - item.venta_anterior;
-    const porc = item.venta_anterior > 0 ? ((dif / item.venta_anterior) * 100).toFixed(1) : 0;
+export default {
+  name: 'AnalisisVentasClientesYoY',
+  components: { LineChart },
+  data() {
     return {
-      nombre: item.mes,
-      anterior: item.venta_anterior,
-      actual: item.venta_actual,
-      diferencia: dif,
-      porcentaje: porc
-    };
-  });
-});
+      anioSeleccionado: '',
+      filtroCliente: '', 
+      datosQuery: [],
+      loading: false,
+      mesesCortos: ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'],
+      listaAnios: Array.from({ length: 2026 - 2024 + 1 }, (_, i) => 2026 - i),
+      
+      // Controladores reactivos de selección de filas
+      filaMesSeleccionada: null,
+      filaClienteSeleccionada: null,
 
-const totalAnterior = computed(() => {
-  return ventasApi.value.reduce((sum, item) => sum + item.venta_anterior, 0);
-});
+      chartOptions: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          datalabels: {
+            display: false
+          },
+          legend: {
+            position: 'bottom',
+            labels: {
+              usePointStyle: true,
+              font: { family: 'Geist', size: 11, weight: 600 }
+            }
+          }
+        },
+        scales: {
+          y: {
+            beginAtZero: true,
+            grid: { color: '#e2e8f0' },
+            ticks: { font: { family: 'Geist', size: 10 } }
+          },
+          x: { grid: { display: false }, ticks: { font: { family: 'Geist', size: 10 } } }
+        }
+      }
+    }
+  },
+  computed: {
+    listaClientesDisponibles() {
+      const clientesSet = new Set();
+      this.datosQuery.forEach(item => {
+        if (!item) return;
+        const nombreCliente = item.Nombre ? item.Nombre.trim() : `Cliente Cód. ${item.Cliente.trim()}`;
+        clientesSet.add(nombreCliente);
+      });
+      return Array.from(clientesSet).sort();
+    },
 
-const totalActual = computed(() => {
-  return ventasApi.value.reduce((sum, item) => sum + item.venta_actual, 0);
-});
+    matrizClientes() {
+      const matriz = {};
+      const anioAct = parseInt(this.anioSeleccionado);
+      const anioAnt = anioAct - 1;
+      const clienteSeleccionado = this.filtroCliente;
 
-const rendimientoGeneral = computed(() => {
-  if (totalAnterior.value === 0) return 0;
-  const difTotal = totalActual.value - totalAnterior.value;
-  return ((difTotal / totalAnterior.value) * 100).toFixed(1);
-});
+      this.datosQuery.forEach(item => {
+        if (!item) return;
+        
+        const nombreCliente = item.Nombre ? item.Nombre.trim() : `Cliente Cód. ${item.Cliente.trim()}`;
+        
+        if (clienteSeleccionado && nombreCliente !== clienteSeleccionado) {
+          return;
+        }
+
+        const mes = parseInt(item.Mes);
+        const monto = parseFloat(item.Monto) || 0;
+        const anioRow = parseInt(item.AnioInyectado);
+
+        if (!matriz[nombreCliente]) {
+          matriz[nombreCliente] = {
+            actual: Array(13).fill(0),
+            anterior: Array(13).fill(0)
+          };
+        }
+
+        if (anioRow === anioAct) {
+          matriz[nombreCliente].actual[mes] += monto;
+        } else if (anioRow === anioAnt) {
+          matriz[nombreCliente].anterior[mes] += monto;
+        }
+      });
+
+      return matriz;
+    },
+
+    totalesGlobales() {
+      const resultado = {
+        actual: 0,
+        anterior: 0,
+        mesesActual: Array(13).fill(0),
+        mesesAnterior: Array(13).fill(0)
+      };
+
+      Object.values(this.matrizClientes).forEach(cliente => {
+        for (let m = 1; m <= 12; m++) {
+          resultado.mesesActual[m] += cliente.actual[m];
+          resultado.actual += cliente.actual[m];
+
+          resultado.mesesAnterior[m] += cliente.anterior[m];
+          resultado.anterior += cliente.anterior[m];
+        }
+      });
+
+      return resultado;
+    },
+
+    chartData() {
+      const serieActual = this.totalesGlobales.mesesActual.slice(1);
+      const serieAnterior = this.totalesGlobales.mesesAnterior.slice(1);
+
+      return {
+        labels: this.mesesCortos,
+        datasets: [
+          {
+            label: `Año ${this.anioSeleccionado}`,
+            data: serieActual,
+            borderColor: '#6366f1',
+            backgroundColor: 'rgba(99, 102, 241, 0.04)',
+            borderWidth: 3,
+            tension: 0.2,
+            pointRadius: 4,
+            fill: true
+          },
+          {
+            label: `Año ${this.anioSeleccionado - 1}`,
+            data: serieAnterior,
+            borderColor: '#64748b',
+            backgroundColor: 'transparent',
+            borderWidth: 2,
+            borderDash: [5, 5],
+            tension: 0.2,
+            pointRadius: 3
+          }
+        ]
+      }
+    }
+  },
+  watch: {
+    anioSeleccionado() {
+      this.filtroCliente = ''; 
+      this.filaMesSeleccionada = null;
+      this.filaClienteSeleccionada = null;
+      this.consultarBaseDatos();
+    },
+    filtroCliente() {
+      this.filaClienteSeleccionada = null;
+    }
+  },
+  methods: {
+    formatNumber(v) {
+      const n = Number(v || 0);
+      return n.toLocaleString('es-MX', { style: 'currency', currency: 'MXN' }).replace('$', '');
+    },
+
+    calcularTotalFila(mesesArray) {
+      return mesesArray.reduce((acc, curr) => acc + curr, 0);
+    },
+
+    obtenerClaseDiferencia(diff) {
+      if (diff > 0) return 'text-positive';
+      if (diff < 0) return 'text-negative';
+      return '';
+    },
+
+    seleccionarFilaMes(index) {
+      this.filaMesSeleccionada = this.filaMesSeleccionada === index ? null : index;
+    },
+
+    seleccionarFilaCliente(nombreCliente) {
+      this.filaClienteSeleccionada = this.filaClienteSeleccionada === nombreCliente ? null : nombreCliente;
+    },
+
+    async consultarBaseDatos() {
+      if (!this.anioSeleccionado) return;
+      this.loading = true;
+
+      const anioBase = parseInt(this.anioSeleccionado);
+      const anioPrevio = anioBase - 1;
+
+      try {
+        const [resActual, resAnterior] = await Promise.all([
+          fetch('/api/get_comparativaAnual', {
+            method: 'POST',
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ "anio": anioBase })
+          }).then(r => r.json()),
+          
+          fetch('/api/get_comparativaAnual', {
+            method: 'POST',
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ "anio": anioPrevio })
+          }).then(r => r.json())
+        ]);
+
+        const datosActual = Array.isArray(resActual) ? resActual : [];
+        const datosAnterior = Array.isArray(resAnterior) ? resAnterior : [];
+
+        const datosActualConAnio = datosActual.map(item => ({ ...item, AnioInyectado: anioBase }));
+        const datosAnteriorConAnio = datosAnterior.map(item => ({ ...item, AnioInyectado: anioPrevio }));
+
+        this.datosQuery = [...datosActualConAnio, ...datosAnteriorConAnio];
+
+      } catch (error) {
+        console.error("Error cargando comparativos:", error);
+      } finally {
+        this.loading = false;
+      }
+    }
+  }
+}
 </script>
 
 <style scoped>
-.dashboard-container {
-  font-family: 'Segoe UI', Roboto, sans-serif;
-  padding: 24px;
-  background-color: #fafafa;
-  color: #333;
+@import url('https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;900&display=swap');
+
+* {
+  box-sizing: border-box;
 }
 
-.subtitle {
-  color: #666;
-  margin-bottom: 24px;
+/* TIPOGRAFÍA GLOBAL ASIGNADA CORRECTAMENTE */
+.dashboard-wrapper, .seguimiento-general-wrapper {
+  font-family: 'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background-color: #f1f5f9;
+  min-height: 100vh;
+  padding: 10px;
+  color: #1e293b;
+  overflow-x: hidden;
+  letter-spacing: -0.01em;
 }
 
-/* Filtro */
-.filter-container {
-  margin-bottom: 24px;
+@media (min-width: 1024px) {
+  .dashboard-wrapper, .seguimiento-general-wrapper {
+    padding: 25px;
+  }
+}
+
+.table-responsive-container {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 5px;
+}
+
+.control-panel {
+  background: white;
+  padding: 15px;
+  border-radius: 12px;
   display: flex;
-  align-items: center;
-  gap: 12px;
+  flex-direction: column;
+  gap: 15px;
+  box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);
+  margin: 0 auto 20px auto;
+  max-width: 1200px;
+  width: 100%;
+  border: 1px solid #e2e8f0;
+}
+
+.controls-container {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  width: 100%;
+}
+
+@media (min-width: 768px) {
+  .controls-container {
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 20px;
+  }
+}
+
+.control-group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  width: 100%;
+}
+
+.main-label {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
 }
 
 .custom-select {
-  padding: 8px 16px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #cbd5e1;
   border-radius: 8px;
-  border: 1px solid #ccc;
-  background-color: white;
-  font-size: 14px;
+  background: #fff;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #1e293b;
+  height: 42px;
   outline: none;
-  cursor: pointer;
+  font-family: 'Geist', sans-serif;
+  transition: border-color 0.2s ease;
 }
 
 .custom-select:focus {
-  border-color: #4f46e5;
+  border-color: #6366f1;
 }
 
-.loading {
-  padding: 40px;
-  text-align: center;
-  font-size: 16px;
-  color: #666;
-}
-
-/* Tarjetas */
-.summary-cards {
+.date-badge {
+  background-color: #e0e7ff;
+  color: #4f46e5;
+  font-weight: 700;
+  height: 42px;
   display: flex;
-  gap: 16px;
-  margin-bottom: 32px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  font-size: 0.9rem;
 }
 
-.card {
-  flex: 1;
-  background: white;
-  padding: 20px;
-  border-radius: 12px;
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
-}
-
-.card h3 {
-  margin: 0 0 8px 0;
-  font-size: 14px;
-  color: #888;
-  text-transform: uppercase;
-}
-
-.card .amount, .card .percentage {
-  margin: 0;
-  font-size: 24px;
-  font-weight: bold;
-}
-
-.card.positive { background-color: #e6f9f0; color: #1e7e34; }
-.card.negative { background-color: #fdf2f2; color: #dc3545; }
-
-/* Tabla */
-.table-container {
-  background: white;
-  border-radius: 12px;
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
-  overflow: hidden;
-}
-
-table {
-  width: 100%;
-  border-collapse: collapse;
-  text-align: left;
-}
-
-th, td {
-  padding: 16px;
-  border-bottom: 1px solid #eee;
-}
-
-th {
-  background-color: #f4f6f8;
-  color: #555;
+.loader-mini {
+  font-size: 0.8rem;
   font-weight: 600;
+  color: #4f46e5;
+  text-align: right;
+  margin-top: -5px;
 }
 
-.text-success { color: #28a745; font-weight: 600; }
-.text-danger { color: #dc3545; font-weight: 600; }
-
-.badge {
-  padding: 6px 12px;
-  border-radius: 20px;
-  font-size: 12px;
-  font-weight: bold;
+.content-vertical-flow {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
 }
-.badge-success { background-color: #d4edda; color: #155724; }
-.badge-danger { background-color: #f8d7da; color: #721c24; }
+
+/* CARDS PREMIUM CONTENEDORAS */
+.card {
+  background: white;
+  border-radius: 12px;
+  padding: 18px;
+  border: 1px solid #e2e8f0;
+  width: 100%;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+}
+
+.card-header h3 {
+  font-size: 1.1rem;
+  font-weight: 700;
+  margin: 0;
+  color: #0f172a;
+  letter-spacing: -0.02em;
+}
+
+/* INTERACCIÓN EN FILAS SELECCIONABLES */
+.interactable-row {
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-left-color 0.15s ease;
+  border-left: 3px solid transparent;
+}
+
+.interactable-row:hover {
+  background-color: #f8fafc;
+}
+
+/* CLASE INYECTADA DINÁMICAMENTE AL CLICKEAR */
+.is-selected-row {
+  background-color: #f0f4ff !important;
+  border-left: 3px solid #6366f1 !important;
+}
+
+/* ESTRUCTURA FLEX DE TABLA */
+.div-table {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.div-table-header {
+  display: flex;
+  width: 100%;
+  background: #f8fafc;
+  border-bottom: 2px solid #e2e8f0;
+}
+
+.div-table-th {
+  flex: 1;
+  padding: 12px 10px;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  color: #475569;
+  text-align: center;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+
+.div-table-body {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.div-table-tr {
+  display: flex;
+  width: 100%;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.div-table-td {
+  flex: 1;
+  padding: 12px 10px;
+  font-size: 0.88rem;
+  color: #0f172a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* FORMATEO ESPECIAL DE DATOS */
+.font-bold { font-weight: 700; }
+.font-numeric { font-variant-numeric: tabular-nums; font-weight: 600; }
+.text-indigo { color: #4f46e5 !important; }
+.text-positive { color: #16a34a !important; }
+.text-negative { color: #ef4444 !important; }
+
+/* RESUMEN TOTAL MASTER */
+.row-total-master {
+  background-color: #f8fafc !important;
+  border-top: 2px solid #cbd5e1;
+  border-bottom: none !important;
+  font-weight: 700;
+}
+.text-highlight-master {
+  color: #4f46e5 !important;
+  font-weight: 800;
+}
+
+/* REGLAS VACÍOS Y LOADERS */
+.empty-state-card { padding: 40px 20px; text-align: center; }
+.icon-wrapper { font-size: 2.2rem; margin-bottom: 8px; }
+.spinner-large {
+  width: 32px; height: 32px;
+  border: 3px solid #e2e8f0; border-top: 3px solid #4f46e5; border-radius: 50%;
+  animation: spin 0.8s linear infinite; margin: 0 auto;
+}
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+/* RESPONSIVO DE TABLA */
+@media (max-width: 767px) {
+  .div-table { min-width: 650px !important; }
+  .div-table-header { display: flex !important; }
+  .div-table-tr { display: flex !important; }
+  .div-table-td {
+    flex: 1 !important;
+    padding: 10px 6px !important;
+    font-size: 0.82rem !important;
+  }
+  .control-panel { padding: 12px; gap: 10px; }
+  .custom-select { height: 38px; font-size: 0.85rem; }
+}
 </style>

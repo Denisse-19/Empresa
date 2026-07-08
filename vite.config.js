@@ -21,7 +21,7 @@ export default defineConfig({
     // --- SECCIÓN DE PROXY AGREGADA ---
     proxy: {
       '/api': {
-        target: 'http://89.0.200.119:3000',
+        target: 'http://89.0.200.11:3000',
         changeOrigin: true,
         secure: false,
       }

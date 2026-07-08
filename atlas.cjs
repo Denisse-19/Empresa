@@ -29,29 +29,21 @@ const server = http.createServer(async (req, res) => {
         return        
     }
 
-
-    //Object.entries(headers).forEach(([key, value]) => res.setHeader(key, value));
-
     res.setHeader('Content-Type', 'application/json');
 
-    // Ruta /api/consultar
-
     //==============================PRODUCCION==================================
-   //Programa de Mezclado
+    //Programa de Mezclado
     if (req.url === '/api/get_programaM' && req.method === 'POST') {
          let body = '';
          req.on('data', chunk => body += chunk);
- 
          req.on('end', async () => {
              try {
-                 const { fecha_ini, fecha_fin } = JSON.parse(body);
- 
+                const { fecha_ini, fecha_fin } = JSON.parse(body);
                 const pool = await poolCompanyPromise;
-                
                 const result = await pool.request()
                                 .input("fecha_ini", sql.Date, fecha_ini)
                                 .input("fecha_fin", sql.Date, fecha_fin)
-                                .execute("sp_getProgramaMezclado");                        
+                                .execute("sp_get_ProgramaMezcladoD");                        
                 res.writeHead(200);
                 res.end(JSON.stringify(result.recordset)); 
              } catch (err) {
@@ -60,20 +52,17 @@ const server = http.createServer(async (req, res) => {
                  res.end(JSON.stringify({ error: err.message }));
              }
          });
- 
          return;
     }
+
     //Programa de Vulcanizado
     if (req.url === '/api/get_programaV' && req.method === 'POST') {
          let body = '';
          req.on('data', chunk => body += chunk);
- 
          req.on('end', async () => {
              try {
-                 const { fecha_ini, fecha_fin } = JSON.parse(body);
- 
+                const { fecha_ini, fecha_fin } = JSON.parse(body);
                 const pool = await poolCompanyPromise;
-                
                 const result = await pool.request()
                                 .input("fecha_ini", sql.Date, fecha_ini)
                                 .input("fecha_fin", sql.Date, fecha_fin)
@@ -88,13 +77,14 @@ const server = http.createServer(async (req, res) => {
          }); 
          return;
     }    
+
     //Lineas Programadas Vulcanizado
-      if (req.url === '/api/getLineasProgramadas' && req.method === 'POST') {
+    if (req.url === '/api/getLineasProgramadas' && req.method === 'POST') {
          let body = '';
          req.on('data', chunk => body += chunk); 
          req.on('end', async () => {
              try {
-                const { fecha_ini, fecha_fin } = JSON.parse(body);
+                const { fecha_fin } = JSON.parse(body);
                 let pool = await poolCompanyPromise;
                 const result2 = await pool.request()                                
                                 .input("fecha_fin", sql.Date, fecha_fin)
@@ -116,7 +106,7 @@ const server = http.createServer(async (req, res) => {
         req.on('data', chunk => body += chunk); 
         req.on('end', async () => {
             try {
-                const { fecha_ini, fecha_fin } = JSON.parse(body);
+                const { fecha_fin } = JSON.parse(body);
                 let pool = await poolCompanyPromise;
                 const result2 = await pool.request()                                
                                 .input("fecha_fin", sql.Date, fecha_fin)
@@ -131,54 +121,106 @@ const server = http.createServer(async (req, res) => {
         }); 
         return;
     } 
-    //==============================PRODUCCION==============================
 
-    //==============================VENTAS==================================
-    //Ventas Semanales
-      if (req.url === '/api/getVentasSemanales' && req.method === 'POST') {
-         let body = '';
-         req.on('data', chunk => body += chunk);
+    //Lineas con moldes en uso
+    if (req.url === '/api/getLineasenUSO' && req.method === 'POST') {
+        let pool = await poolCompanyPromise;
+        try {
+            const result2 = await pool.request().execute("sp_lineasMoldesenuso");                        
+            res.writeHead(200);
+            res.end(JSON.stringify(result2.recordset));
+        } catch (err) {
+             res.writeHead(500);
+             res.end(JSON.stringify({ error: err.message }));
+        }
+        return;
+    }     
 
-         req.on('end', async () => {
-             try {
-                 const { fecha_ini, fecha_fin } = JSON.parse(body);               
-                let pool = await poolCompanyPromise;                
-                const result2 = await pool.request()                                                                
-                                .execute("sp_getVentasxSemana");                        
+    //Moldes en uso Filtrado por linea
+    if (req.url === '/api/getMoldesenUSO' && req.method === 'POST') {
+        let body = '';
+        req.on('data', chunk => body += chunk); 
+        req.on('end', async () => {
+            try {
+                const { linea } = JSON.parse(body);
+                let pool = await poolCompanyPromise;
+                const result2 = await pool.request()                                
+                                .input("linea", sql.VarChar(10), linea)
+                                .execute("sp_moldesenuso");                        
                 res.writeHead(200);
                 res.end(JSON.stringify(result2.recordset));
- 
-             } catch (err) {
-                 console.error("Error SQL:", err);
+            } catch (err) {
                  res.writeHead(500);
                  res.end(JSON.stringify({ error: err.message }));
-             }
-         }); 
-         return;
+            }
+        }); 
+        return;
     } 
+    
+    //Moldes filtrados por día y turno
+    if (req.url === '/api/getMoldesDiaTurno' && req.method === 'POST') {
+        let body = '';
+        req.on('data', chunk => body += chunk); 
+        req.on('end', async () => {
+            try {
+                const { fecha_ini, fecha_fin, dia, turno} = JSON.parse(body);
+                let pool = await poolCompanyPromise;
+                const result2 = await pool.request()  
+                                .input("fecha_ini", sql.Date, fecha_ini)
+                                .input("fecha_fin", sql.Date, fecha_fin)                                                              
+                                .input("dia", sql.VarChar(1), dia)
+                                .input("turno", sql.VarChar(1), turno)
+                                .execute("sp_produccionSuelaDiaCap");                        
+                res.writeHead(200);
+                res.end(JSON.stringify(result2.recordset));
+            } catch (err) {
+                 res.writeHead(500);
+                 res.end(JSON.stringify({ error: err.message }));
+            }
+        }); 
+        return;
+    } 
+
+    //==============================VENTAS==================================
+    if (req.url === '/api/getVentasSemanales' && req.method === 'POST') {
+        let body = '';
+        req.on('data', chunk => body += chunk);
+        req.on('end', async () => {
+            try {
+                const { fecha_ini, fecha_fin } = JSON.parse(body);               
+                let pool = await poolCompanyPromise;                
+                const result2 = await pool.request()
+                    .input('fecha_ini', fecha_ini)
+                    .input('fecha_fin', fecha_fin)                                                                
+                    .execute("sp_getVentasxSemanaF");                    
+                res.writeHead(200);
+                res.end(JSON.stringify(result2.recordset));
+            } catch (err) {
+                res.writeHead(500);
+                res.end(JSON.stringify({ error: err.message }));
+            }
+        }); 
+        return;
+    }
     
     //Pedidos Todos
     if (req.url === '/api/get_pedidos' && req.method === 'POST') {
          let body = '';
          req.on('data', chunk => body += chunk);
- 
          req.on('end', async () => {
-             try {
+              try {
                  const { fecha_ini, cve_cli } = JSON.parse(body);               
-                let pool = await poolCompanyPromise;                
-                const result2 = await pool.request()                                                                
+                 let pool = await poolCompanyPromise;                
+                 const result2 = await pool.request()                                                                
                                 .input("fecha_fin", sql.Date, fecha_ini)
-                                .input("cve_cli", sql.VarChar(10),cve_cli)                                
+                                .input("cve_cli", sql.VarChar(10), cve_cli)                                
                                 .execute("sp_detallePedidosxCliente");                        
-                                //.execute("sp_saldodePedidos");                        
-                res.writeHead(200);
-                res.end(JSON.stringify(result2.recordset));
- 
-             } catch (err) {
-                 console.error("Error SQL:", err);
+                 res.writeHead(200);
+                 res.end(JSON.stringify(result2.recordset));
+              } catch (err) {
                  res.writeHead(500);
                  res.end(JSON.stringify({ error: err.message }));
-             }
+              }
          }); 
          return;
     } 
@@ -187,7 +229,6 @@ const server = http.createServer(async (req, res) => {
     if (req.url === '/api/get_pedidosNAC' && req.method === 'POST') {
          let body = '';
          req.on('data', chunk => body += chunk);
- 
          req.on('end', async () => {
              try {
                  const { fecha_ini, cve_cli } = JSON.parse(body);               
@@ -198,7 +239,6 @@ const server = http.createServer(async (req, res) => {
                                 .execute("sp_saldodePedidosNAC");                        
                 res.writeHead(200);
                 res.end(JSON.stringify(result2.recordset));
- 
              } catch (err) {
                  console.error("Error SQL:", err);
                  res.writeHead(500);
@@ -212,7 +252,6 @@ const server = http.createServer(async (req, res) => {
     if (req.url === '/api/get_pedidosEXT' && req.method === 'POST') {
          let body = '';
          req.on('data', chunk => body += chunk);
- 
          req.on('end', async () => {
              try {
                  const { fecha_ini, cve_cli } = JSON.parse(body);               
@@ -223,7 +262,6 @@ const server = http.createServer(async (req, res) => {
                                 .execute("sp_saldodePedidosEXT");                        
                 res.writeHead(200);
                 res.end(JSON.stringify(result2.recordset));
- 
              } catch (err) {
                  console.error("Error SQL:", err);
                  res.writeHead(500);
@@ -237,16 +275,12 @@ const server = http.createServer(async (req, res) => {
     if (req.url === '/api/get_clientescPedido' && req.method === 'POST') {
          let body = '';
          req.on('data', chunk => body += chunk);
- 
          req.on('end', async () => {
              try {
-                 const { fecha_ini, fecha_fin } = JSON.parse(body);               
                 let pool = await poolCompanyPromise;                
-                const result2 = await pool.request()                                                                
-                                .execute("sp_clientescPedido");                        
+                const result2 = await pool.request().execute("sp_clientescPedido");                        
                 res.writeHead(200);
                 res.end(JSON.stringify(result2.recordset));
- 
              } catch (err) {
                  console.error("Error SQL:", err);
                  res.writeHead(500);
@@ -259,7 +293,6 @@ const server = http.createServer(async (req, res) => {
     if (req.url === '/api/get_seguimientoPedidos' && req.method === 'POST') {
          let body = '';
          req.on('data', chunk => body += chunk);
- 
          req.on('end', async () => {
              try {
                  const { cve_cli } = JSON.parse(body);               
@@ -269,7 +302,6 @@ const server = http.createServer(async (req, res) => {
                                 .execute("sp_seguimiento_pedidos");                        
                 res.writeHead(200);
                 res.end(JSON.stringify(result2.recordset));
- 
              } catch (err) {
                  console.error("Error SQL:", err);
                  res.writeHead(500);
@@ -277,7 +309,29 @@ const server = http.createServer(async (req, res) => {
              }
          }); 
          return;
-    }    
+    }  
+
+    //Comparativo de Ventas 
+    if (req.url === '/api/get_comparativaAnual' && req.method === 'POST') {
+        let body = '';
+        req.on('data', chunk => body += chunk);
+        req.on('end', async () => {
+            try {
+                const { anio } = JSON.parse(body);               
+                let pool = await poolCompanyPromise;                
+                const anioLimpio = String(anio).trim();
+                const result = await pool.request()       
+                                .input("anio", sql.VarChar(4), anioLimpio)                                                         
+                                .execute("sp_ventaAnualActual");                        
+                res.writeHead(200, { 'Content-Type': 'application/json' });
+                res.end(JSON.stringify(result.recordset));
+             } catch (err) {
+                 res.writeHead(500, { 'Content-Type': 'application/json' });
+                 res.end(JSON.stringify({ error: err.message }));
+             }
+         }); 
+         return;
+    }
     //==============================VENTAS=============================
 
     //==============================ALMACEN=============================
@@ -285,27 +339,20 @@ const server = http.createServer(async (req, res) => {
     if (req.url === '/api/get_almacenPTSuela' && req.method === 'POST') {
          let body = '';
          req.on('data', chunk => body += chunk);
- 
          req.on('end', async () => {
              try {
-                 const { fecha_ini, fecha_fin } = JSON.parse(body);               
                 let pool = await poolCompanyPromise;                
-                const result2 = await pool.request()                                                                
-                                .execute("sp_almacenPTSuela");                        
+                const result2 = await pool.request().execute("sp_almacenPTSuela");                        
                 res.writeHead(200);
                 res.end(JSON.stringify(result2.recordset));
- 
              } catch (err) {
-                 console.error("Error SQL:", err);
+                 console.error("Error SQL Almacen:", err);
                  res.writeHead(500);
                  res.end(JSON.stringify({ error: err.message }));
              }
          }); 
          return;
     }
-
-
-
     //==============================ALMACEN=============================
 
 
@@ -316,71 +363,119 @@ const server = http.createServer(async (req, res) => {
         req.on('end', async () => {
         try {
                 const { email, password } = JSON.parse(body);
-
-                if (!email || !password) {
-                    res.writeHead(400);
-                    res.end(JSON.stringify({ message: 'Email y contraseña requeridos' }));
-                    return;
-                }
-
-                // 👈 Conexión a la OTRA base de datos                
                 let pool = await poolUsuariosPromise;            
-
                 const result = await pool.request()
                     .input('email', sql.VarChar, email)
-                    .query('SELECT PasswordHash FROM UsPortal WHERE Email = @email AND Activo = 1');
+                    .query('SELECT PasswordHash, IdUsuario, Email FROM UsPortal WHERE Email = @email AND Activo = 1');
 
                 if (result.recordset.length === 0) {
-                    res.writeHead(401);
-                    res.end(JSON.stringify({ message: 'Usuario no encontrado' }));
-                    return;
+                    res.writeHead(401); res.end(JSON.stringify({ message: 'Usuario no encontrado' })); return;
                 }
 
                 const hash = result.recordset[0].PasswordHash;
                 const validPassword = bcrypt.compareSync(password, hash);
 
                 if (!validPassword) {
-                    res.writeHead(401);
-                    res.end(JSON.stringify({ message: 'Contraseña incorrecta' }));
-                    console.log('Contraseña Incorrecta');
-                    return;
+                    res.writeHead(401); res.end(JSON.stringify({ message: 'Contraseña incorrecta' })); return;
                 }
-                console.log('Contraseña Correcta');
 
-                // ✅ CREAR JWT
-                const user = result.recordset[0]; //Extraemos el resultado a la variable user
-
-                const token = jwt.sign(
-                    {
-                        id: user.IdUsuario,
-                        email: user.Email
-                    },
-                    JWT_SECRET,{expiresIn: '8h'} // duración del token                    
-                );
+                const user = result.recordset[0];
+                const token = jwt.sign({ id: user.IdUsuario, email: user.Email }, JWT_SECRET, { expiresIn: '8h' });
 
                 res.writeHead(200);
-                //res.end(JSON.stringify({ success: true }));
-                res.end(JSON.stringify({
-                    success: true,
-                    token
-                }));
-
+                res.end(JSON.stringify({ success: true, token }));
             } catch (err) {
-                console.error('Error login:', err);                
-                res.writeHead(500);
-                res.end(JSON.stringify({ error: 'Error del servidor' }));
+                res.writeHead(500); res.end(JSON.stringify({ error: 'Error del servidor' }));
             }
         });
-    return; 
+        return; 
     }
 
+//============================== EVA: 1. CONSULTA DIRECTA DE FOLIOS DISPONIBLES ==============================
+//============================== EVA: 1. CONSULTA DIRECTA DE FOLIOS DISPONIBLES ==============================
+    if (req.url === '/api/get_folios_eva' && req.method === 'POST') {
+        let body = '';
+        req.on('data', chunk => body += chunk);
+        req.on('end', async () => {
+            try {
+                const { anio, mes } = JSON.parse(body);
+                const pool = await poolCompanyPromise;
+
+                const result = await pool.request()
+                    .query("SELECT DISTINCT c1 FROM PDPROGEVA2 WHERE c1 LIKE ('P20" + anio + mes + "%') "); 
+
+                res.writeHead(200);
+
+                console.log(anio + '' + mes);
+                console.log(result.recordset);
+
+                res.end(JSON.stringify(result.recordset));
+
+            } catch (err) {
+                console.error("Error SQL en folios EVA:", err);
+                res.writeHead(500);
+                res.end(JSON.stringify({ error: err.message }));
+            }
+        });
+        return;
+    }
+
+    //============================== EVA: 2. TRAER INFORMACIÓN DETALLADA MEDIANTE EL SP ==============================
+    if (req.url === '/api/get_detalle_eva' && req.method === 'POST') {
+        let body = '';
+        req.on('data', chunk => body += chunk);
+        req.on('end', async () => {
+            try {
+                const { folio } = JSON.parse(body);
+                const pool = await poolCompanyPromise;
+
+                const result = await pool.request()
+                    .input("folioPrograma", sql.VarChar(12), folio) 
+                    .execute("sp_programa_eva"); 
+
+                res.writeHead(200);
+                res.end(JSON.stringify(result.recordset));
+            } catch (err) {
+                console.error("Error SQL en detalle EVA:", err);
+                res.writeHead(500);
+                res.end(JSON.stringify({ error: err.message, detalle: err.toString() }));
+            }
+        });
+        return;
+    }
+
+    //============================== EVA: 3. NUEVO INVENTARIO GENERAL EVA ==============================
+    if (req.url === '/api/get_inventario_eva' && req.method === 'POST') {
+        let body = '';
+        req.on('data', chunk => body += chunk);
+        req.on('end', async () => {
+            try {
+                let pool = await poolCompanyPromise;                
+                // Ejecutamos tu nuevo SP sin parámetros de entrada
+                const result = await pool.request().execute("sp_inventarioEVAPR");                        
+                res.writeHead(200, { 'Content-Type': 'application/json' });
+                res.end(JSON.stringify(result.recordset));
+            } catch (err) {
+                console.error("Error SQL Inventario EVA:", err);
+                res.writeHead(500, { 'Content-Type': 'application/json' });
+                res.end(JSON.stringify({ error: err.message }));
+            }
+        }); 
+        return;
+    }
+
+    //==================================================================================================
+    // Respuesta por defecto si no coincide ninguna ruta anterior
     res.writeHead(404);
     res.end(JSON.stringify({ error: 'Ruta no encontrada' }));
-    
-});
 
-// Ejecutar servidor
+}); // <--- Cierre correcto de http.createServer((req, res) => { 
+
+// Inicio del servidor en el puerto especificado
 server.listen(PORT, '0.0.0.0', () => {
-  console.log(`Servidor Expandidos en Línea:${PORT}`);
+    console.log(`Servidor Expandidos en Línea:${PORT}`);
 });
-
+// Inicio del servidor en el puerto especificado
+server.listen(PORT, '0.0.0.0', () => {
+    console.log(`Servidor Expandidos en Línea:${PORT}`);
+});
