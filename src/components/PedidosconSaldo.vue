@@ -325,7 +325,7 @@ export default {
         grupo.totalExistencia = grupo.totalSaldo - grupo.totalSaldoPendiente;
 
         if (grupo.totalPedidos === grupo.totalSaldo) {
-          grupo.estadoTexto = 'Cerrado';
+          grupo.estadoTexto = 'Pendiente';
           grupo.estadoClase = 'estado-badge color-rojo-solido';
         } else {
           grupo.estadoTexto = 'Abierto';

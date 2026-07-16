@@ -16,7 +16,7 @@
           <ol class="sub-menu" aria-label="submenu">
             <li class="menu-item"><a href="#0" @click.prevent="handleSubmenuClick('ResumenVentas', $event)">Ventas Semanales</a></li>
             <li class="menu-item"><a href="#0" @click.prevent="handleSubmenuClick('PedidosconSaldo', $event)">Saldo de Clientes</a></li>
-            <li class="menu-item"><a href="#0" @click.prevent="handleSubmenuClick('SeguimentoClientes', $event)">Seguimiento de Clientes</a></li>
+            <li class="menu-item"><a href="#0" @click.prevent="handleSubmenuClick('SeguimientoClientes', $event)">Seguimiento de Clientes</a></li>
             <li class="menu-item"><a href="#0" @click.prevent="handleSubmenuClick('ComparaVentas', $event)">Comparativa</a></li>
           </ol>
         </li>
@@ -25,7 +25,8 @@
           <a href="#0">Compras</a>
           <ol class="sub-menu" aria-label="submenu">
             <li class="menu-item"><a href="#0" @click.prevent="handleSubmenuClick('ComprasEstados', $event)">Estados de Cuenta</a></li>
-            <li class="menu-item"><a href="#0" @click.prevent="handleSubmenuClick('ComprasBackorders', $event)">Backorers</a></li>        
+            <li class="menu-item"><a href="#0" @click.prevent="handleSubmenuClick('ComprasBackorders', $event)">Backorders</a></li> 
+            <li class="menu-item"><a href="#0" @click.prevent="handleSubmenuClick('BalanceProveedor', $event)">Balance</a></li>        
           </ol>      
         </li>
         
@@ -67,8 +68,14 @@
     <ProgramaMezclado v-if="opcionSeleccionada === 'ProgramaMezclado'"/>
     <ComparaVentas v-if="opcionSeleccionada === 'ComparaVentas'"/>  
     <SeguimientoSuela v-if="opcionSeleccionada === 'SeguimientoSuela'"/> 
-    <ProgramaEva v-if="opcionSeleccionada === 'ProgramaEva'"/>  
- 
+    <ProgramaEva v-if="opcionSeleccionada === 'ProgramaEva'"/> 
+    <BalanceProveedor v-if="opcionSeleccionada === 'BalanceProveedor'"/> 
+    
+    <EvaProduccion v-if="opcionSeleccionada === 'EvaProduccion'"/> 
+
+    <div v-if="opcionSeleccionada === 'SeguimientoClientes'" class="p-3"><h4>Módulo de Seguimiento de Clientes en desarrollo</h4></div>
+    <div v-if="opcionSeleccionada === 'ComprasEstados'" class="p-3"><h4>Módulo de Estados de Cuenta en desarrollo</h4></div>
+    <div v-if="opcionSeleccionada === 'ComprasBackorders'" class="p-3"><h4>Módulo de Backorders en desarrollo</h4></div>
   </div>
 </template>
 
@@ -82,7 +89,8 @@ import PedidosconSaldo from './components/PedidosconSaldo.vue';
 import ComparaVentas from './components/ComparaVentas.vue';
 import SeguimientoSuela from './components/SeguimientoSuela.vue';
 import ProgramaEva from './components/ProgramaEva.vue';
-
+import BalanceProveedor from './components/BalanceProveedor.vue';
+import EvaProduccion from './components/EvaProduccion.vue';
 
 export default {
   components: {
@@ -94,8 +102,9 @@ export default {
     ComparaVentas,
     Registro,
     SeguimientoSuela,
-    ProgramaEva
- 
+    ProgramaEva,
+    BalanceProveedor,
+    EvaProduccion
   },
   data() {
     return {
@@ -103,7 +112,7 @@ export default {
       opcionSeleccionada: '',
       autenticado: false,
       menuOculto: false,
-      menuKey: 0 // Llave numérica para forzar el reinicio físico del menú
+      menuKey: 0
     }
   },
   methods: {
@@ -115,21 +124,10 @@ export default {
         this.seleccionaOpcion(opcion);
       }
       
-      // 1. Quitar focos activos
       if (event && event.target) {
         event.target.blur();
       }
       document.activeElement?.blur();
-
-      // 2. REINICIO TOTAL: Incrementamos la key. 
-      // Al cambiar de 0 a 1, Vue destruye el menú viejo y crea uno nuevo e impecable.
-      // this.menuKey += 1;
-
-      // // 3. Mantenemos el soporte de compatibilidad
-      // this.menuOculto = true;
-      // setTimeout(() => {
-      //   this.menuOculto = false;
-      // }, 150);
     },
     handleLogoutClick(event) {
       this.menuOculto = true;
@@ -166,5 +164,5 @@ export default {
 
 .menu-item a {
   -webkit-tap-highlight-color: transparent;
-}
+} 
 </style>

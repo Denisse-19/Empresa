@@ -13,7 +13,7 @@
               :key="anio"
               :value="anio"
             >
-             {{ anio }}
+              {{ anio }}
             </option>
           </select>
         </div>
@@ -89,10 +89,10 @@
             <div class="div-table">
               
               <div class="div-table-header">
-                <div class="div-table-th font-bold cell-cliente-new">Mes</div>
-                <div class="div-table-th font-bold cell-monto-new"> ({{ anioSeleccionado }})</div>
-                <div class="div-table-th font-bold cell-monto-new"> ({{ anioSeleccionado - 1 }})</div>
-                <div class="div-table-th font-bold cell-monto-new text-indigo">Diferencia</div>
+                <div class="div-table-th font-bold cell-cliente-new text-left">Mes</div>
+                <div class="div-table-th font-bold cell-monto-new text-right"> ({{ anioSeleccionado }})</div>
+                <div class="div-table-th font-bold cell-monto-new text-right"> ({{ anioSeleccionado - 1 }})</div>
+                <div class="div-table-th font-bold cell-monto-new text-indigo text-right">Diferencia</div>
               </div>
 
               <div class="div-table-body">
@@ -107,24 +107,24 @@
                   :class="{ 'is-selected-row': filaMesSeleccionada === index }"
                   @click="seleccionarFilaMes(index)"
                 >
-                  <div class="div-table-td cell-cliente-new font-bold">
+                  <div class="div-table-td cell-cliente-new font-bold text-left">
                     <span class="cell-value">{{ mesNombre }}</span>
                   </div>
 
-                  <div class="div-table-td cell-monto-new" :data-label="anioSeleccionado">
+                  <div class="div-table-td cell-monto-new text-right" :data-label="anioSeleccionado">
                     <span class="cell-value font-numeric">
                       {{ formatNumber(totalesGlobales.mesesActual[index + 1]) }}
                     </span>
                   </div>
 
-                  <div class="div-table-td cell-monto-new" :data-label="anioSeleccionado - 1">
+                  <div class="div-table-td cell-monto-new text-right" :data-label="anioSeleccionado - 1">
                     <span class="cell-value font-numeric">
                       {{ formatNumber(totalesGlobales.mesesAnterior[index + 1]) }}
                     </span>
                   </div>
 
                   <div 
-                    class="div-table-td cell-monto-new font-bold cell-diff-color" 
+                    class="div-table-td cell-monto-new font-bold cell-diff-color text-right" 
                     :class="obtenerClaseDiferencia(totalesGlobales.mesesActual[index + 1] - totalesGlobales.mesesAnterior[index + 1])"
                     data-label="Diferencia"
                   >
@@ -138,16 +138,16 @@
 
               <div class="div-table-footer">
                 <div class="div-table-tr row-total-master">
-                  <div class="div-table-td cell-cliente-new" data-label="Resumen">
-                    <span class="cell-value label-total-responsive">TOTAL</span>
+                  <div class="div-table-td cell-cliente-new text-left" data-label="Resumen">
+                    <span class="cell-value label-total-responsive font-bold">TOTAL</span>
                   </div>
-                  <div class="div-table-td cell-monto-new" :data-label="anioSeleccionado">
+                  <div class="div-table-td cell-monto-new text-right" :data-label="anioSeleccionado">
                     <span class="cell-value font-numeric">{{ formatNumber(totalesGlobales.actual) }}</span>
                   </div>
-                  <div class="div-table-td cell-monto-new" :data-label="anioSeleccionado - 1">
+                  <div class="div-table-td cell-monto-new text-right" :data-label="anioSeleccionado - 1">
                     <span class="cell-value font-numeric">{{ formatNumber(totalesGlobales.anterior) }}</span>
                   </div>
-                  <div class="div-table-td cell-monto-new text-highlight-master" data-label="Diferencia">
+                  <div class="div-table-td cell-monto-new text-highlight-master text-right" data-label="Diferencia">
                     <span class="cell-value font-numeric">
                       {{ (totalesGlobales.actual - totalesGlobales.anterior) >= 0 ? '+' : '' }}
                       {{ formatNumber(totalesGlobales.actual - totalesGlobales.anterior) }}
@@ -169,10 +169,10 @@
             <div class="div-table">
               
               <div class="div-table-header">
-                <div class="div-table-th font-bold cell-cliente-new">Cliente</div>
-                <div class="div-table-th font-bold cell-monto-new"> ({{ anioSeleccionado }})</div>
-                <div class="div-table-th font-bold cell-monto-new"> ({{ anioSeleccionado - 1 }})</div>
-                <div class="div-table-th font-bold cell-monto-new text-indigo">Diferencia</div>
+                <div class="div-table-th font-bold cell-cliente-new text-left">Cliente</div>
+                <div class="div-table-th font-bold cell-monto-new text-right"> ({{ anioSeleccionado }})</div>
+                <div class="div-table-th font-bold cell-monto-new text-right"> ({{ anioSeleccionado - 1 }})</div>
+                <div class="div-table-th font-bold cell-monto-new text-indigo text-right">Diferencia</div>
               </div>
 
               <div class="div-table-body">
@@ -187,20 +187,20 @@
                   :class="{ 'is-selected-row': filaClienteSeleccionada === nombreCliente }"
                   @click="seleccionarFilaCliente(nombreCliente)"
                 >
-                  <div class="div-table-td cell-cliente-new font-bold">
+                  <div class="div-table-td cell-cliente-new font-bold text-left">
                     <span class="cell-value">{{ nombreCliente }}</span>
                   </div>
 
-                  <div class="div-table-td cell-monto-new" :data-label="anioSeleccionado">
+                  <div class="div-table-td cell-monto-new text-right" :data-label="anioSeleccionado">
                     <span class="cell-value font-numeric">{{ formatNumber(calcularTotalFila(aniosInfo.actual)) }}</span>
                   </div>
 
-                  <div class="div-table-td cell-monto-new" :data-label="anioSeleccionado - 1">
+                  <div class="div-table-td cell-monto-new text-right" :data-label="anioSeleccionado - 1">
                     <span class="cell-value font-numeric">{{ formatNumber(calcularTotalFila(aniosInfo.anterior)) }}</span>
                   </div>
 
                   <div 
-                    class="div-table-td cell-monto-new font-bold cell-diff-color" 
+                    class="div-table-td cell-monto-new font-bold cell-diff-color text-right" 
                     :class="obtenerClaseDiferencia(calcularTotalFila(aniosInfo.actual) - calcularTotalFila(aniosInfo.anterior))"
                     data-label="Diferencia"
                   >
@@ -214,16 +214,16 @@
 
               <div class="div-table-footer">
                 <div class="div-table-tr row-total-master">
-                  <div class="div-table-td cell-cliente-new" data-label="Resumen">
-                    <span class="cell-value">TOTAL</span>
+                  <div class="div-table-td cell-cliente-new text-left" data-label="Resumen">
+                    <span class="cell-value font-bold">TOTAL</span>
                   </div>
-                  <div class="div-table-td cell-monto-new" :data-label="anioSeleccionado">
+                  <div class="div-table-td cell-monto-new text-right" :data-label="anioSeleccionado">
                     <span class="cell-value font-numeric">{{ formatNumber(totalesGlobales.actual) }}</span>
                   </div>
-                  <div class="div-table-td cell-monto-new" :data-label="anioSeleccionado - 1">
+                  <div class="div-table-td cell-monto-new text-right" :data-label="anioSeleccionado - 1">
                     <span class="cell-value font-numeric">{{ formatNumber(totalesGlobales.anterior) }}</span>
                   </div>
-                  <div class="div-table-td cell-monto-new text-highlight-master" data-label="Diferencia">
+                  <div class="div-table-td cell-monto-new text-highlight-master text-right" data-label="Diferencia">
                     <span class="cell-value font-numeric">
                       {{ (totalesGlobales.actual - totalesGlobales.anterior) >= 0 ? '+' : '' }}
                       {{ formatNumber(totalesGlobales.actual - totalesGlobales.anterior) }}
@@ -279,7 +279,6 @@ export default {
       mesesCortos: ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'],
       listaAnios: Array.from({ length: 2026 - 2024 + 1 }, (_, i) => 2026 - i),
       
-      // Controladores reactivos de selección de filas
       filaMesSeleccionada: null,
       filaClienteSeleccionada: null,
 
@@ -490,7 +489,6 @@ export default {
   box-sizing: border-box;
 }
 
-/* TIPOGRAFÍA GLOBAL ASIGNADA CORRECTAMENTE */
 .dashboard-wrapper, .seguimiento-general-wrapper {
   font-family: 'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   background-color: #f1f5f9;
@@ -607,7 +605,6 @@ export default {
   margin: 0 auto;
 }
 
-/* CARDS PREMIUM CONTENEDORAS */
 .card {
   background: white;
   border-radius: 12px;
@@ -625,7 +622,6 @@ export default {
   letter-spacing: -0.02em;
 }
 
-/* INTERACCIÓN EN FILAS SELECCIONABLES */
 .interactable-row {
   cursor: pointer;
   transition: background-color 0.15s ease, border-left-color 0.15s ease;
@@ -636,13 +632,11 @@ export default {
   background-color: #f8fafc;
 }
 
-/* CLASE INYECTADA DINÁMICAMENTE AL CLICKEAR */
 .is-selected-row {
   background-color: #f0f4ff !important;
   border-left: 3px solid #6366f1 !important;
 }
 
-/* ESTRUCTURA FLEX DE TABLA */
 .div-table {
   display: flex;
   flex-direction: column;
@@ -656,15 +650,16 @@ export default {
   border-bottom: 2px solid #e2e8f0;
 }
 
+/* ALINEACIONES ESPECÍFICAS DE CABECERAS Y CELDAS */
 .div-table-th {
-  flex: 1;
   padding: 12px 10px;
   font-size: 0.72rem;
   text-transform: uppercase;
   color: #475569;
-  text-align: center;
   font-weight: 700;
   letter-spacing: 0.05em;
+  display: flex;
+  align-items: center;
 }
 
 .div-table-body {
@@ -680,23 +675,41 @@ export default {
 }
 
 .div-table-td {
-  flex: 1;
   padding: 12px 10px;
   font-size: 0.88rem;
   color: #0f172a;
   display: flex;
   align-items: center;
-  justify-content: center;
 }
 
-/* FORMATEO ESPECIAL DE DATOS */
+/* Clases de alineamiento de Flexbox */
+.text-left {
+  flex: 2; /* Mayor ancho para el nombre del cliente o mes */
+  justify-content: flex-start !important;
+  text-align: left;
+}
+
+.text-right {
+  flex: 1.2; /* Ancho estándar equilibrado para números */
+  justify-content: flex-end !important;
+  text-align: right;
+}
+
+/* Celdas del grid */
+.cell-cliente-new {
+  flex: 2;
+}
+
+.cell-monto-new {
+  flex: 1.2;
+}
+
 .font-bold { font-weight: 700; }
 .font-numeric { font-variant-numeric: tabular-nums; font-weight: 600; }
 .text-indigo { color: #4f46e5 !important; }
 .text-positive { color: #16a34a !important; }
 .text-negative { color: #ef4444 !important; }
 
-/* RESUMEN TOTAL MASTER */
 .row-total-master {
   background-color: #f8fafc !important;
   border-top: 2px solid #cbd5e1;
@@ -704,11 +717,10 @@ export default {
   font-weight: 700;
 }
 .text-highlight-master {
-  color: #4f46e5 !important;
+  color: #000000 !important;
   font-weight: 800;
 }
 
-/* REGLAS VACÍOS Y LOADERS */
 .empty-state-card { padding: 40px 20px; text-align: center; }
 .icon-wrapper { font-size: 2.2rem; margin-bottom: 8px; }
 .spinner-large {
@@ -721,13 +733,11 @@ export default {
   100% { transform: rotate(360deg); }
 }
 
-/* RESPONSIVO DE TABLA */
 @media (max-width: 767px) {
   .div-table { min-width: 650px !important; }
   .div-table-header { display: flex !important; }
   .div-table-tr { display: flex !important; }
   .div-table-td {
-    flex: 1 !important;
     padding: 10px 6px !important;
     font-size: 0.82rem !important;
   }

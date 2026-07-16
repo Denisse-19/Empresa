@@ -29,6 +29,12 @@
 
     <p v-if="error" class="error">{{ error }}</p>
     <p v-if="success" class="success">Usuario registrado correctamente</p>
+
+    <div style="text-align: center; margin-top: 15px;">
+      <router-link to="/" style="color: #4caf50; text-decoration: none; font-size: 14px;">
+        ¿Ya tienes cuenta? Inicia sesión aquí
+      </router-link>
+    </div>
   </div>
 </template>
 
@@ -52,7 +58,7 @@ export default {
       this.success = false
 
       try {
-        const res = await fetch('http://localhost:3000/api/register', {
+        const res = await fetch('http://89.0.200.99:3000/api/register', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json'
@@ -71,6 +77,11 @@ export default {
         this.form.email = ''
         this.form.password = ''
 
+        // Te regresa al login automáticamente después de 1.5 segundos usando tu router
+        setTimeout(() => {
+          if (this.$router) this.$router.push('/');
+        }, 1500)
+
       } catch (err) {
         this.error = err.message
       }
@@ -83,16 +94,29 @@ export default {
 .registro {
   max-width: 400px;
   margin: auto;
+  padding: 20px;
 }
 input {
   display: block;
   width: 100%;
   margin-bottom: 10px;
+  padding: 8px;
+  box-sizing: border-box;
+}
+button {
+  width: 100%;
+  padding: 10px;
+  background-color: #4caf50;
+  color: white;
+  border: none;
+  cursor: pointer;
 }
 .error {
   color: red;
+  margin-top: 10px;
 }
 .success {
   color: green;
+  margin-top: 10px;
 }
 </style>

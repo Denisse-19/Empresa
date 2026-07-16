@@ -37,6 +37,8 @@
           </div>
         </div>
 
+        <!-- FILTRO DE LÍNEA — COMENTADO -->
+        <!-- 
         <div class="control-group">
           <label for="lineaSelect" class="main-label">Filtrar por Línea</label> 
           <select id="lineaSelect" v-model="lineaSeleccionada" class="custom-select">
@@ -45,7 +47,8 @@
               {{ x.Linea }} - {{ x.Descrip || x.Descripcion }}
             </option>                    
           </select>            
-        </div>                 
+        </div> 
+        -->               
         
         <button class="btn-consulta" @click="getMoldesenUso">Consulta</button>                                            
       </div>
@@ -53,9 +56,9 @@
 
     <div class="content-vertical-flow">
       
-      <!-- Alerta de Días y Turnos con Colores Empresariales Sobrios -->
+      <!-- Alerta de Días y Turnos -->
       <div v-if="!tieneDiaYTurno && !loading && (moldes.length > 0 || moldesFiltrados.length > 0)" class="alert-corporate-banner">
-        <div class="alert-icon-container">        </div>
+        <div class="alert-icon-container"></div>
         <div class="alert-content-container">
           <div class="alert-title font-bold">Para ver la producción del día eliga un día y turno </div>
         </div>
@@ -72,17 +75,21 @@
         <div class="table-responsive-container table-mensual-scroll">
           <div class="div-table table-scrollable-x">
             
+            <!-- Cabecera de la Tabla -->
             <div class="div-table-header">
-              <div class="div-table-th font-bold cell-index-fix">#</div>
               <div 
                 v-for="columna in columnasVisibles(moldes[0])" 
                 :key="columna" 
-                class="div-table-th font-bold cell-dynamic-hour"
+                :class="[
+                  columna === 'Linea' ? 'cell-linea-col' : 'cell-hour-col',
+                  'div-table-th font-bold'
+                ]"
               >
-                {{ columna }}
+                {{ columna === 'Linea' ? 'Línea' : columna }}
               </div>
             </div>
 
+            <!-- Cuerpo de la Tabla -->
             <div class="div-table-body">
               <div
                 v-for="(fila, index) in moldes"
@@ -91,30 +98,40 @@
                 :class="{ 'is-selected-row': filaMoldeSeleccionada === index }"
                 @click="seleccionarFilaMolde(index)"
               >
-                <div class="div-table-td cell-index-fix font-bold text-muted">
-                  {{ index + 1 }}
-                </div>
-
                 <div 
                   v-for="columna in columnasVisibles(moldes[0])" 
                   :key="columna" 
-                  class="div-table-td cell-dynamic-hour"
+                  :class="[
+                    columna === 'Linea' ? 'cell-linea-col' : 'cell-hour-col',
+                    'div-table-td'
+                  ]"
                 >
-                  <span v-if="fila[columna] === null || fila[columna] === undefined || fila[columna] === ''" class="null-badge">-</span>
-                  <span v-else :class="{ 'font-numeric': !isNaN(fila[columna]) }">{{ fila[columna] }}</span>
+                  <template v-if="columna === 'Linea'">
+                    <!-- text-nowrap evita saltos de línea -->
+                    <span class="font-bold text-nowrap">{{ fila.CveLinea || fila.cvelinea || '' }} - {{ fila.Linea }}</span>
+                  </template>
+
+                  <template v-else>
+                    <span v-if="fila[columna] === null || fila[columna] === undefined || fila[columna] === ''" class="null-badge">-</span>
+                    <span v-else :class="{ 'font-numeric': !isNaN(fila[columna]) }">{{ fila[columna] }}</span>
+                  </template>
                 </div>
               </div>
             </div>
 
+            <!-- Footer de la Tabla (Totales) -->
             <div class="div-table-footer">
               <div class="div-table-tr row-total-master">
-                <div class="div-table-td cell-index-fix font-bold text-indigo" style="font-size: 0.75rem;">TOTAL</div>
                 <div 
-                  v-for="columna in columnasVisibles(moldes[0])" 
+                  v-for="(columna, cIndex) in columnasVisibles(moldes[0])" 
                   :key="'total-col-' + columna" 
-                  class="div-table-td cell-dynamic-hour font-numeric text-highlight-master"
+                  :class="[
+                    columna === 'Linea' ? 'cell-linea-col' : 'cell-hour-col',
+                    'div-table-td font-numeric text-highlight-master'
+                  ]"
                 >
-                  {{ totalesHoras[columna] }}
+                  <span v-if="cIndex === 0" class="text-indigo font-bold" style="font-size: 0.75rem; letter-spacing: 0.05em;">TOTAL</span>
+                  <span v-else>{{ totalesHoras[columna] }}</span>
                 </div>
               </div>
             </div>
@@ -123,87 +140,11 @@
         </div>
       </div>
 
-      <!-- Sección de Resumen de Líneas -->
-      <div v-if="moldesFiltrados.length > 0 && Object.keys(moldesAgrupados).length > 0" class="cards-container">
-        
-        <div v-for="(grupo, nombreLinea) in moldesAgrupados" :key="nombreLinea" class="card table-card">
-          <div class="card-header">
-            <h3 class="font-bold">Línea {{ nombreLinea }} — {{ grupo.descripcion }}</h3>
-          </div>
-
-          <div class="table-responsive-container">
-            <div class="div-table">
-              
-              <div class="div-table-header">
-                <div class="div-table-th font-bold">Talla</div>
-                <div class="div-table-th font-bold">En Uso</div>
-                <div class="div-table-th font-bold">Disponibles</div>
-                <div class="div-table-th font-bold">Capacidad</div>
-                <div class="div-table-th font-bold text-indigo">Cap. En Uso</div>
-              </div>
-
-              <div class="div-table-body">
-                <div v-for="(m, index) in grupo.items" :key="index" class="div-table-tr interactable-row">
-                  <div class="div-table-td font-bold">{{ m.Talla }}</div>
-                  <div class="div-table-td text-indigo font-numeric">{{ m.MoldesenUso }}</div>
-                  <div class="div-table-td text-positive font-numeric">{{ m.Disponibles }}</div>
-                  <div class="div-table-td font-numeric">{{ m.Capacidad }}</div>
-                  <div class="div-table-td text-indigo font-bold font-numeric">{{ m.CapacidadenUso }}</div>
-                </div>
-              </div>
-
-              <div class="div-table-footer">
-                <div class="div-table-tr row-total-master">
-                  <div class="div-table-td font-bold">SUBTOTAL</div>
-                  <div class="div-table-td text-indigo font-numeric">{{ grupo.totalEnUso }}</div>
-                  <div class="div-table-td text-positive font-numeric">{{ grupo.totalDisponibles }}</div>
-                  <div class="div-table-td font-numeric">{{ grupo.totalCapacidad }}</div>
-                  <div class="div-table-td text-highlight-master font-numeric">{{ grupo.totalCapacidadEnUso }}</div>
-                </div>
-              </div>
-
-            </div>
-          </div>
-        </div>
-
-        <div v-if="moldesFiltrados.length > 1" class="card table-card">
-          <div class="card-header">
-            <h3 class="font-bold text-indigo">TOTAL PLANTA (RESUMEN ACUMULADO)</h3>
-          </div>
-
-          <div class="table-responsive-container">
-            <div class="div-table">
-              
-              <div class="div-table-header">
-                <div class="div-table-th font-bold">Concepto</div>
-                <div class="div-table-th font-bold">Total En Uso</div>
-                <div class="div-table-th font-bold">Total Disponibles</div>
-                <div class="div-table-th font-bold">Total Capacidad</div>
-                <div class="div-table-th font-bold text-indigo">Total Cap. En Uso</div>
-              </div>
-
-              <div class="div-table-body">
-                <div class="div-table-tr row-total-master" style="background-color: #f0f4ff !important;">
-                  <div class="div-table-td font-bold text-indigo">TOTAL GLOBAL</div>
-                  <div class="div-table-td text-indigo font-numeric text-xl">{{ totalEnUso }}</div>
-                  <div class="div-table-td text-positive font-numeric text-xl">{{ totalDisponibles }}</div>
-                  <div class="div-table-td font-numeric text-xl">{{ totalCapacidad }}</div>
-                  <div class="div-table-td text-highlight-master font-numeric text-xl">{{ totalCapacidadEnUso }}</div>
-                </div>
-              </div>
-
-            </div>
-          </div>
-        </div>
-
-      </div>
-
-      <!-- Sección de Estado Vacío Ajustada exactamente como en image_72da97.png -->
+      <!-- Estado Vacío -->
       <div v-else class="empty-state-container">
         <div v-if="loading" class="spinner-large"></div>
         
-        <!-- Ahora es una tarjeta limpia y alta al 100% que alinea todo al centro vertical y horizontal -->
-        <div v-else class="empty-state-card">
+        <div class="empty-state-card">
           <div class="icon-container-div">
             <span class="icon-wrapper">📊</span>
           </div>
@@ -275,7 +216,7 @@ export default {
             
             columnas.forEach(columna => {
                 const esColumnaSumable = /^h\d{2}$/.test(columna.toLowerCase().trim()) || 
-                                         !isNaN(this.moldes[0][columna]);
+                                         (!isNaN(this.moldes[0][columna]) && columna !== 'Linea' && columna.toLowerCase() !== 'cvelinea');
 
                 if (esColumnaSumable) {
                     const suma = this.moldes.reduce((acc, fila) => {
@@ -350,7 +291,7 @@ export default {
         },
         columnasVisibles(primerObjeto) {
             if (!primerObjeto) return [];
-            const excluidas = ['semana', 'dia', 'turno', 'diaseleccionado', 'turnoseleccionado'];
+            const excluidas = ['semana', 'dia', 'turno', 'diaseleccionado', 'turnoseleccionado', 'cvelinea', 'CveLinea'];
             
             return Object.keys(primerObjeto).filter(key => {
                 const llaveMinuscula = key.toLowerCase().trim();
@@ -458,11 +399,18 @@ export default {
             } finally {
                 this.loading = false;                
             }
+        },
+
+        inicializarFiltrosPorDefecto() {
+            const hoy = new Date();
+            this.diaSeleccionado = hoy.getDay(); 
+            this.turnoSeleccionado = 1; 
         }               
     },
     mounted() {
         this.get_semanaActual();
-        this.get_periodoSemanal();         
+        this.get_periodoSemanal();
+        this.inicializarFiltrosPorDefecto(); 
     }
 }
 </script>
@@ -486,7 +434,6 @@ export default {
   letter-spacing: -0.01em;
 }
 
-/* Colores Empresariales y de Operación de Alto Nivel */
 .alert-corporate-banner {
   display: flex;
   align-items: center;
@@ -507,10 +454,6 @@ export default {
   justify-content: center;
 }
 
-.alert-icon {
-  font-size: 1.15rem;
-}
-
 .alert-content-container {
   display: flex;
   flex-direction: column;
@@ -522,7 +465,6 @@ export default {
   line-height: 1.45;
 }
 
-/* Contenedor padre que empuja al 100% simétrico */
 .empty-state-container { 
   display: flex; 
   justify-content: center; 
@@ -530,18 +472,17 @@ export default {
   width: 100%; 
 }
 
-/* Ajustado idéntico a image_72da97.png: Caja blanca espaciosa centrada verticalmente */
 .empty-state-card {
   background-color: #ffffff;
   border: 1px solid #e2e8f0;
   border-radius: 12px;
-  padding: 90px 20px; /* Le da la misma altura generosa del ejemplo */
+  padding: 90px 20px;
   display: flex;
-  flex-direction: column; /* Icono arriba, texto abajo */
+  flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 16px;
-  width: 100%; /* Ajuste perfecto al layout de tus filtros */
+  width: 100%;
   box-shadow: 0 1px 3px rgba(0,0,0,0.02);
 }
 
@@ -552,14 +493,14 @@ export default {
 }
 
 .icon-wrapper { 
-  font-size: 2.8rem; /* Icono grande en el centro */
+  font-size: 2.8rem;
   display: inline-block;
 }
 
 .text-container-div {
   font-size: 0.95rem;
   color: #334155;
-  text-align: center; /* Centrado horizontal */
+  text-align: center;
 }
 
 .table-responsive-container {
@@ -578,11 +519,10 @@ export default {
 
 .control-panel {
   background: white;
-  padding: 15px;
+  padding: 18px 24px;
   border-radius: 12px;
   display: flex;
   flex-direction: column;
-  gap: 15px;
   box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);
   margin: 0 auto 20px auto;
   max-width: 1200px;
@@ -593,21 +533,38 @@ export default {
 .controls-container {
   display: flex;
   flex-direction: row;
-  align-items: flex-end;
+  align-items: center; 
   justify-content: space-between;
-  gap: 20px;
+  gap: 30px; 
   width: 100%;
 }
 
 .control-group {
   display: flex;
   flex-direction: column;
-  gap: 5px;
-  width: 100%;
+  gap: 8px;
+  flex: 1; 
 }
 
+.btn-consulta {
+  background-color: #0f172a;
+  color: white;
+  border: none;
+  padding: 0 35px; 
+  font-size: 0.95rem;
+  font-weight: 700;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background 0.2s;
+  height: 46px; 
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.btn-consulta:hover { background-color: #1e293b; }
+
 .periodo-inputs-flow { display: flex; align-items: center; gap: 8px; width: 100%; }
-.filtros-secundarios-inline { display: flex; gap: 12px; width: 100%; margin-top: 8px; }
+.filtros-secundarios-inline { display: flex; gap: 12px; width: 100%; margin-top: 4px; }
 .sub-group-inline { display: flex; align-items: center; gap: 6px; flex: 1; }
 .inline-label { font-size: 0.75rem; font-weight: 700; color: #64748b; }
 
@@ -640,20 +597,6 @@ export default {
 .custom-input { text-align: center; font-size: 0.82rem; }
 .range-separator, .range-separator-inner { color: #94a3b8; font-weight: 700; }
 
-.btn-consulta {
-  background-color: #0f172a;
-  color: white;
-  border: none;
-  padding: 11px 24px;
-  font-size: 0.9rem;
-  font-weight: 700;
-  border-radius: 10px;
-  cursor: pointer;
-  transition: background 0.2s;
-  height: 42px;
-}
-.btn-consulta:hover { background-color: #1e293b; }
-
 .content-vertical-flow {
   display: flex;
   flex-direction: column;
@@ -661,13 +604,6 @@ export default {
   width: 100%;
   max-width: 1200px;
   margin: 0 auto;
-}
-
-.cards-container {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-  width: 100%;
 }
 
 .card {
@@ -711,20 +647,6 @@ export default {
   border-bottom: 2px solid #e2e8f0;
 }
 
-.div-table-th {
-  flex: 1;
-  padding: 12px 10px;
-  font-size: 0.72rem;
-  text-transform: uppercase;
-  color: #475569;
-  text-align: center;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
 .div-table-body {
   display: flex;
   flex-direction: column;
@@ -737,34 +659,49 @@ export default {
   border-bottom: 1px solid #f1f5f9;
 }
 
-.div-table-td {
-  flex: 1;
+.div-table-td, .div-table-th {
   padding: 12px 10px;
-  font-size: 0.88rem;
-  color: #0f172a;
   display: flex;
   align-items: center;
   justify-content: center;
   text-align: center;
+  font-size: 0.88rem;
+  color: #0f172a;
 }
 
-.cell-dynamic-hour {
-  flex: 1 0 90px !important; 
-  max-width: 150px;
+.div-table-th {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  color: #475569;
+  letter-spacing: 0.05em;
 }
 
-.cell-index-fix { 
-  flex: 0 0 50px !important; 
-  max-width: 50px; 
+/* --- CLASES DE DISTRIBUCIÓN DE COLUMNAS ACTUALIZADAS --- */
+
+/* Columna de Línea: Ancho prioritario, estático y sin saltos de línea */
+.cell-linea-col {
+  flex: 0 0 180px !important; /* Ancho fijo de 180px para garantizar un solo renglón */
+  max-width: 180px !important;
+  justify-content: flex-start !important; /* Alinea el texto de la línea a la izquierda para mejor lectura */
+  text-align: left !important;
+}
+
+/* Columnas de Horas: Se auto-distribuyen de forma uniforme y compacta */
+.cell-hour-col {
+  flex: 1 0 75px !important; /* Mínimo 75px para evitar desbordes de números */
+  max-width: 110px !important; /* Límite para que no se estiren demasiado */
+}
+
+/* Forzar que el texto no se divida en múltiples renglones */
+.text-nowrap {
+  white-space: nowrap !important;
 }
 
 .font-bold { font-weight: 700; }
 .font-numeric { font-variant-numeric: tabular-nums; font-weight: 600; }
 .text-indigo { color: #4f46e5 !important; }
-.text-positive { color: #16a34a !important; }
 .text-muted { color: #94a3b8; }
 .null-badge { color: #cbd5e1; font-weight: bold; }
-.text-xl { font-size: 1.15rem !important; }
 
 .div-table-footer { display: flex; flex-direction: column; width: 100%; }
 .row-total-master {
@@ -791,7 +728,7 @@ export default {
   .fechas-range-container { width: 100%; }
   .range-separator { display: none; }
   .sem-select { width: 100% !important; }
-  .btn-consulta { width: 100%; margin-top: 5px; }
+  .btn-consulta { width: 100%; margin-top: 5px; height: 42px; }
   .div-table:not(.table-scrollable-x) { min-width: 650px !important; } 
   .empty-state-card { padding: 60px 15px; }
 }
